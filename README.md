@@ -1,5 +1,7 @@
 # CarInBulk
 
+[![CI](https://github.com/spideyxd/CarInBulk/actions/workflows/ci.yml/badge.svg)](https://github.com/spideyxd/CarInBulk/actions/workflows/ci.yml)
+
 **Find people buying the same car near you — team up and negotiate a better group deal at the dealer.**
 
 Users pick **Brand → Model → City (→ Area)**, see anonymised buyers looking for the same car, and send a

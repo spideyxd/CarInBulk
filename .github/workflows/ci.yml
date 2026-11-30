@@ -1,0 +1,82 @@
+# Continuous integration: runs on every push and pull request.
+# Steps: install -> lint -> typecheck -> unit tests -> apply DB migrations -> production build.
+# A red check on GitHub means one of these failed; open the run to see which step and why.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Cancel an older run on the same branch when a newer commit is pushed.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Throwaway Postgres used to prove migrations apply cleanly on an empty database.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: carinbulk
+          POSTGRES_PASSWORD: carinbulk
+          POSTGRES_DB: carinbulk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U carinbulk -d carinbulk"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    # Dummy CI-only values. Real secrets live in your hosting provider, never here.
+    env:
+      DATABASE_URL: postgres://carinbulk:carinbulk@localhost:5432/carinbulk
+      AUTH_SECRET: ci-only-secret-not-used-anywhere-real-0123456789
+      NEXT_PUBLIC_SITE_URL: https://example.com
+      LOG_LEVEL: warn
+      SMS_PROVIDER: console
+      PAID_CONTACT_ENABLED: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # Generates Next.js route types (PageProps etc.) that tsc needs.
+      - name: Generate route types
+        run: npx next typegen
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Apply database migrations
+        run: npm run db:migrate
+
+      - name: Production build
+        run: npm run build

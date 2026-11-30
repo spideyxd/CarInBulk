@@ -26,11 +26,17 @@ npm start                   # listens on $PORT (default 3000)
 - Point the health check at `GET /api/health`.
 - Run 2+ instances for availability. When you run more than one, move rate limiting to Redis.
 
-## CI pipeline (recommended)
+## CI pipeline
+
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every push to `main` and on every pull request:
 
 ```
-npm ci → npm run lint → npm run typecheck → npm test → npm run build → (deploy) → npm run db:migrate
+npm ci → lint → next typegen → typecheck → unit tests → db:migrate (fresh Postgres) → build
 ```
+
+It uses dummy CI-only environment values. Never put real secrets in the workflow file. When you add automatic
+deploys, store real secrets in **GitHub → Settings → Secrets and variables → Actions** or in your hosting provider.
+To block merges when CI fails: **Settings → Branches → Add rule for `main` → Require status checks → "Lint, typecheck, test, build"**.
 
 ## Database migrations
 
