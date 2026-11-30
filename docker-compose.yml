@@ -1,0 +1,24 @@
+# Local development infrastructure.
+# Start with:  docker compose up -d
+# Postgres is exposed on 5433 (not 5432) to avoid clashing with any local install.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: carinbulk-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: carinbulk
+      POSTGRES_PASSWORD: carinbulk
+      POSTGRES_DB: carinbulk
+    ports:
+      - "5433:5432"
+    volumes:
+      - carinbulk-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carinbulk -d carinbulk"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  carinbulk-pgdata:
